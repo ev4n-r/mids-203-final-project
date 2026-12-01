@@ -1,0 +1,14 @@
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# knitr / rmarkdown output
+*_cache/
+*_files/
+*.html
+*.log
+*.aux
+*.tex
+final_report.pdf

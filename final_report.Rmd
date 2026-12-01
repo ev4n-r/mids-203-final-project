@@ -1,0 +1,150 @@
+---
+title: "Age and Maximum Heart Rate During Exercise Testing"
+subtitle: "DATASCI 203 Final Project"
+author:
+  - Aditi Chaudhari
+  - Sruthi Chintalacharuvu
+  - Jalyin Gonzalez
+  - Evan Rohlfs
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output:
+  pdf_document:
+    number_sections: false
+    fig_caption: true
+fontsize: 11pt
+geometry: margin=1in
+header-includes:
+  - \usepackage{float}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.pos = "H",
+  out.extra = ""
+)
+
+library(tidyverse)
+library(sandwich)
+library(lmtest)
+library(stargazer)
+```
+
+```{r load-data}
+heart_df = read.csv(file = "data/heart.csv")
+```
+
+# Introduction
+
+Exercise stress testing is a common clinical tool for measuring a patient's physiological response to physical exertion, with the maximum heart rate achieved during a test providing key insights into overall cardiovascular health. In general, as individuals age, the maximum heart rate they can achieve during exercise testing tends to decrease. Because exercise stress tests are primarily performed on patients being evaluated for possible heart disease, clinicians routinely need to interpret these results from this population across a wide age range. Therefore, understanding the relationship between age and maximum heart rate is important, since doctors need a sense of what is typical for a patient's age when evaluating their results. Given the importance of understanding age-related changes, this paper will explore the following question: *What is the relationship between an individual's age and their maximum heart rate during exercise testing, among clinical patients?*
+
+# Description of the Data Source
+
+The dataset used in this report is the "Heart Failure Prediction Dataset" on Kaggle.^1^ It combines five heart disease datasets from the University of California, Irvine (UCI) Machine Learning Repository on 11 shared features. After 272 duplicate records were removed, 918 observations remain.
+
+The data come from patients referred for coronary angiography at five hospitals between 1981 and 1987, whose clinical and exercise electrocardiogram (ECG) results were recorded before their angiography results were known.^2^ At four of the five hospitals, physicians saw the exercise test results before deciding on angiography, so referral bias is present.^2^ The exercise protocol recorded in the UCI data also differs by hospital.^3^ The Kaggle file omits the hospital, which we reconstructed by matching rows to the UCI files.
+
+Each observation is one unique patient. The principal variables for this report are `MaxHR`, the maximum heart rate achieved during the exercise test, in beats per minute (60 to 202), and `Age`, in years (28 to 77).
+
+Because this is a clinical sample (55% have heart disease, 79% are male), the findings may not generalize to the broader adult population. Also of note is that the Kaggle compiler filled in values missing from the UCI files, including 55 `MaxHR` values, and that the `Cholesterol` variable is 0 for 172 patients, which represents missing data instead of no measured cholesterol.^3^
+
+# Data Wrangling
+
+```{r data-checks}
+# TODO: checks reported below (NA counts, zero counts, ranges of Age and MaxHR)
+```
+
+Upon inspection of the raw data we confirmed that while there are no explicit `NA` entries, 172 observations have a recorded cholesterol value of 0, and 1 observation has a `RestingBP` value of 0. Because zero values are physiologically impossible in living patients, these entries represent unrecorded clinical measurements rather than true zeros. Our primary variables `Age` (28 to 77 years) and `MaxHR` (60 to 202 bpm) contain no missing values, zeros, or implausible outliers therefore we retained all 918 observations in a single analysis dataframe. Additionally, we encoded non-numerical categorical variables into numerical representations to prepare the dataset for regression modeling. Specifically, we converted biological sex (`Sex`) into binary indicator variables (M = 0, F = 1). Finally, we randomly partitioned the cleaned dataset into a 30% exploration set (n = 275) for initial exploratory checks and a 70% confirmation set (n = 643) to estimate our final regression results.
+
+# Operationalization
+
+Age is operationalized using the `Age` variable, which records each patient's chronological age in years. Although age could be divided into different age groups, treating it as a continuous, metric variable preserves individual differences and allows for a more detailed examination of its relationship with maximum heart rate. However, chronological age does not necessarily reflect biological age or differences in cardiovascular health between individuals of the same age.
+
+Maximum heart rate is operationalized using the `MaxHR` variable, which records the highest heart rate a patient achieved during exercise testing, measured in beats per minute (bpm). An alternative would be to use an age-based prediction formula to estimate maximum heart rate. However, the recorded `MaxHR` values are more appropriate for examining the heart rates patients actually achieved during testing. One limitation is that this measurement may not represent an individual's true physiological maximum, as factors such as exercise effort, physical fitness, medications, and underlying cardiovascular conditions may influence the results. The dataset also does not provide enough information to determine whether testing conditions were consistent across patients.
+
+# Model Specification
+
+In order to describe the relationship between chronological age ($X$) and maximum achieved heart rate, `MaxHR` ($Y$), we develop a series of ordinary least squares (OLS) regression models. In accordance with best practices for cross-sectional descriptive modeling, we establish a baseline bivariate specification [a] to understand the average strength of the relationship, before focusing on our full multivariate polynomial specification to capture curvature in the joint distribution and account for key clinical covariates and site-level clustering.
+
+## Quadratic Regression
+
+Physiological aging and cardiovascular decline do not necessarily progress at a constant linear rate across a patient's lifespan. Therefore this specification introduces a quadratic age term ($\text{Age}^2$) to capture potential curvature in the joint distribution, allowing us to evaluate whether the rate of decline in achieved `MaxHR` changes at older ages while keeping the relationship human-understandable.
+
+# One or More Data Visualization(s)
+
+```{r fig-age-maxhr, fig.cap="TODO: caption", fig.width=6, fig.height=4}
+# TODO: plot
+```
+
+# Model Assumptions
+
+The model that was chosen for this regression analysis is the large-sample model.
+
+## IID
+
+The patients come from five hospitals (with four source files, the Swiss file combines Zurich and Basel). Patients at the same hospital may share characteristics, so observations are clustered by hospital, which weakens the independence assumption. Including hospital as a categorical variable absorbs differences in average `MaxHR` between hospitals.
+
+All patients were referred for coronary angiography. This selection does not violate IID, but our results apply only to referred patients.
+
+## Unique BLP
+
+A BLP exists because all variances and covariances are finite: `Age` (28--77) and `MaxHR` (60--202) are bounded, and the remaining variables are binary or categorical.
+
+The BLP is unique because there is no perfect collinearity: R estimates every coefficient without dropping any variables. There is also no near perfect collinearity. A robust Wald test of all coefficients against an intercept-only model is significant (show F, DF, and P from R here), and every coefficient except `Sex` remains significant with robust standard errors ($p < 0.001$). The predictors are at most moderately correlated: (show R output of corr matrix).
+
+```{r corr-matrix}
+# TODO: correlation matrix of predictors
+```
+
+# Model Results and Interpretation
+
+```{r models}
+base_model = lm(MaxHR ~ Age, data = heart_df)
+full_model = lm(MaxHR ~ Age + Sex + HeartDisease, data = heart_df)
+
+
+base_rob = coeftest(base_model, vcov = vcovHC(base_model))
+summary(base_rob)
+full_rob = coeftest(full_model, vcov = vcovHC(full_model))
+
+wald = waldtest(base_model, full_model, vcov = vcovHC(full_model))
+
+stargazer(base_model, full_model,
+  se = list(base_rob[, "Std. Error"], full_rob[, "Std. Error"]),
+  p  = list(base_rob[, "Pr(>|t|)"],   full_rob[, "Pr(>|t|)"]),
+  column.labels = c("Age only", "Full"),
+  omit.stat = c("f", "ser"), type = "text",
+  add.lines = list(c("Wald test vs. Age only", "",
+                     sprintf("F = %.1f, p < 0.001", wald$F[2]))),
+  notes = "Robust standard errors in parentheses.")
+
+waldtest(base_model, full_model, vcov = vcovHC(full_model))
+
+
+summary(full_model)
+summary(base_model)
+
+
+plot(full_model)
+```
+
+## Overall Effect
+
+<!-- TODO -->
+
+\newpage
+
+# Appendix
+
+## Model 1: Baseline Simple Linear Regression
+
+This baseline specification estimates the average linear change in maximum heart rate achieved (in bpm) associated with a one-year increase in chronological age across the confirmation sample, providing a direct benchmark test of the null hypothesis that no overall relationship exists ($\beta_1 = 0$).
+
+# References
+
+1. <https://www.kaggle.com/datasets/fedesoriano/heart-failure-prediction>
+2. <https://doi.org/10.1016/0002-9149(89)90524-9>
+3. <https://doi.org/10.24432/C52P4X>
