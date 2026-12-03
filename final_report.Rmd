@@ -33,10 +33,6 @@ library(lmtest)
 library(stargazer)
 ```
 
-```{r load-data}
-heart_df = read.csv(file = "data/heart.csv")
-```
-
 # Introduction
 
 Exercise stress testing is a common clinical tool for measuring a patient's physiological response to physical exertion, with the maximum heart rate achieved during a test providing key insights into overall cardiovascular health. In general, as individuals age, the maximum heart rate they can achieve during exercise testing tends to decrease. Because exercise stress tests are primarily performed on patients being evaluated for possible heart disease, clinicians routinely need to interpret these results from this population across a wide age range. Therefore, understanding the relationship between age and maximum heart rate is important, since doctors need a sense of what is typical for a patient's age when evaluating their results. Given the importance of understanding age-related changes, this paper will explore the following question: *What is the relationship between an individual's age and their maximum heart rate during exercise testing, among clinical patients?*
@@ -57,7 +53,38 @@ Because this is a clinical sample (55% have heart disease, 79% are male), the fi
 # TODO: checks reported below (NA counts, zero counts, ranges of Age and MaxHR)
 ```
 
-Upon inspection of the raw data we confirmed that while there are no explicit `NA` entries, 172 observations have a recorded cholesterol value of 0, and 1 observation has a `RestingBP` value of 0. Because zero values are physiologically impossible in living patients, these entries represent unrecorded clinical measurements rather than true zeros. Our primary variables `Age` (28 to 77 years) and `MaxHR` (60 to 202 bpm) contain no missing values, zeros, or implausible outliers therefore we retained all 918 observations in a single analysis dataframe. Additionally, we encoded non-numerical categorical variables into numerical representations to prepare the dataset for regression modeling. Specifically, we converted biological sex (`Sex`) into binary indicator variables (M = 0, F = 1). Finally, we randomly partitioned the cleaned dataset into a 30% exploration set (n = 275) for initial exploratory checks and a 70% confirmation set (n = 643) to estimate our final regression results.
+As part of our data wrangling process, we verified that zero values for cholesterol were placeholders for missing lab records, re-coded these entries as NA, and excluded the feature from our regression models to avoid losing nearly 19% of the data set  Our primary variables Age and MaxHR contain no missing values, zeros, or implausible outliers, so we retained all 918 observations in a single analysis dataframe. Additionally, we encoded non-numerical categorical variables into numerical representations to prepare the data set for regression modeling. Specifically, we converted biological sex (Sex) into binary indicator variables ("M" = 1, "F" = 0). Finally, we randomly partitioned the cleaned data set into a 30% exploration set (n = 275) for initial exploratory checks and a 70% confirmation set (n = 643) to estimate our final regression results. 
+
+```{r load-data}
+# Define functions to clean and split the raw data into exploration and confirmation data sets
+clean_heart <- function(df) {
+  heart <- df
+  heart$Cholesterol[heart$Cholesterol == 0] <- NA   # 0 = missing lab record
+  heart$Sex <- as.integer(heart$Sex == "M")         # 1 = male, 0 = female
+  heart
+}
+
+add_split <- function(df, prop_explore = 0.3, seed = 123) {
+  set.seed(seed)
+  idx <- sample(nrow(df), size = round(prop_explore * nrow(df)))
+  list(
+    explore = df[idx, ],
+    confirm = df[-idx, ]
+  )
+}
+
+# Read raw data
+raw <- read.csv("data/heart.csv")
+
+# Apply defined functions
+heart_df <- clean_heart(raw)
+splits <- add_split(heart_df)
+
+# Create exploration and confirmation dataframes
+explore <- splits$explore
+confirm <- splits$confirm
+```
+
 
 # Operationalization
 
