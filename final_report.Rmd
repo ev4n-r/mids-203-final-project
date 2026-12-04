@@ -105,11 +105,11 @@ In order to describe the relationship between chronological age ($X$) and maximu
 Physiological aging and cardiovascular decline do not necessarily progress at a constant linear rate across a patient's lifespan. Therefore this specification introduces a quadratic age term ($\text{Age}^2$) to capture potential curvature in the joint distribution, allowing us to evaluate whether the rate of decline in achieved `MaxHR` changes at older ages while keeping the relationship human-understandable.
 
 ```{r model-table, results="asis"}
-base_model = lm(MaxHR ~ Age, data = heart_df)
-full_model = lm(MaxHR ~ Age + Sex + HeartDisease, data = heart_df)
+base_model = lm(MaxHR ~ Age, data = confirm)
+full_model = lm(MaxHR ~ Age + Sex + HeartDisease, data = confirm)
 
-base_rob = coeftest(base_model, vcov = vcovHC(base_model))
-full_rob = coeftest(full_model, vcov = vcovHC(full_model))
+base_rob = coeftest(base_model, vcov = vcovHC)
+full_rob = coeftest(full_model, vcov = vcovHC)
 
 wald = waldtest(base_model, full_model, vcov = vcovHC)
 
