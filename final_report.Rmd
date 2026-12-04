@@ -98,11 +98,36 @@ No observations were removed from the original 918 observations because `Age` an
 
 # Model Specification
 
-In order to describe the relationship between chronological age ($X$) and maximum achieved heart rate, `MaxHR` ($Y$), we develop a series of ordinary least squares (OLS) regression models. In accordance with best practices for cross-sectional descriptive modeling, we establish a baseline bivariate specification [a] to understand the average strength of the relationship, before focusing on our full multivariate polynomial specification to capture curvature in the joint distribution and account for key clinical covariates and site-level clustering.
+To describe the relationship between chronological age, Age (X), and maximum achieved heart rate during exercise testing, MaxHR (Y), we developed two ordinary least squares (OLS) regression models estimated with heteroskedasticity-consistent (HC1) standard errors. In accordance with best practices for cross-sectional descriptive modeling, we established a baseline bivariate specification to understand the average strength of the relationship, before extending to a multiple linear specification that accounts for key clinical and demographic covariates. 
 
-## Quadratic Regression
+## Model 1: Baseline Simple Regression Model
+This baseline specification estimates the average linear change in maximum heart rate achieved (in bpm) associated with a one-year increase in chronological age across the confirmation sample, providing a direct benchmark test of the null hypothesis that no overall relationship exists (beta_1 = 0).
+$$
+\text{MaxHR}_i = \beta_0 + \beta_1\,\text{Age}_i + \varepsilon_i
+$$
+```{r}
+ggplot(explore, aes(x = Age, y = MaxHR)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "Maximum Heart Rate vs. Age",
+    x = "Age (years)",
+    y = "Maximum heart rate (bpm)"
+  ) +
+  theme_minimal()
+```
 
-Physiological aging and cardiovascular decline do not necessarily progress at a constant linear rate across a patient's lifespan. Therefore this specification introduces a quadratic age term ($\text{Age}^2$) to capture potential curvature in the joint distribution, allowing us to evaluate whether the rate of decline in achieved `MaxHR` changes at older ages while keeping the relationship human-understandable.
+
+
+
+## Model 2: Multiple Linear Regression Model
+< --TODO >
+
+$$
+\text{MaxHR}_i = \beta_0 + \beta_1\,\text{Age}_i + \beta_2\,\text{Sex}_i + \beta_3\,\text{HeartDisease}_i + \varepsilon_i
+$$
+
+## Regression Results
 
 ```{r model-table, results="asis"}
 base_model = lm(MaxHR ~ Age, data = confirm)
@@ -128,15 +153,6 @@ stargazer(base_model, full_model,
   notes = "Robust standard errors in parentheses.")
 ```
 
-# One or More Data Visualization(s)
-
-```{r fig-age-maxhr, fig.cap="TODO: caption", fig.width=6, fig.height=4}
-# TODO: plot
-```
-
-```{r fig-diagnostics}
-plot(full_model)
-```
 
 # Model Assumptions
 
@@ -159,16 +175,6 @@ The BLP is unique because there is no perfect collinearity: R estimates every co
 ```
 
 # Model Results and Interpretation
-
-```{r models}
-summary(base_rob)
-
-wald
-
-
-summary(full_model)
-summary(base_model)
-```
 
 ## Overall Effect
 
