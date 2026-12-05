@@ -15,6 +15,14 @@ fontsize: 11pt
 geometry: margin=1in
 header-includes:
   - \usepackage{float}
+  - \usepackage{titlesec}
+  - \titlespacing*{\section}{0pt}{12pt}{4pt}
+  - \titlespacing*{\subsection}{0pt}{10pt}{3pt}
+  - \titlespacing*{\subsubsection}{0pt}{8pt}{2pt}
+  - \setlength{\parskip}{4pt}
+  - \setlength{\parindent}{0pt}
+  - \setlength{\abovedisplayskip}{4pt}
+  - \setlength{\belowdisplayskip}{4pt}
 ---
 
 ```{r setup, include=FALSE}
@@ -41,17 +49,17 @@ Exercise stress testing is a common clinical tool for measuring a patient's phys
 
 The dataset used in this report is the "Heart Failure Prediction Dataset" on Kaggle.^1^ It combines five heart disease datasets from the University of California, Irvine (UCI) Machine Learning Repository on 11 shared features. After 272 duplicate records were removed, 918 observations remain.
 
-The data come from patients referred for coronary angiography at five hospitals between 1981 and 1987, whose clinical and exercise electrocardiogram (ECG) results were recorded before their angiography results were known.^2^ At four of the five hospitals, physicians saw the exercise test results before deciding on angiography, so referral bias is present.^2^ The exercise protocol recorded in the UCI data also differs by hospital.^3^ The Kaggle file omits the hospital, which we reconstructed by matching rows to the UCI files.
+The data come from patients referred for coronary angiography at five hospitals between 1981 and 1987, whose clinical and exercise electrocardiogram (ECG) results were recorded before their angiography results were known.^2^ At four of the five hospitals, physicians saw the exercise test results before deciding on angiography, so referral bias is present.^2^ The exercise protocol recorded in the UCI data also differs by hospital.^3^ 
 
 Each observation is one unique patient. The principal variables for this report are `MaxHR`, the maximum heart rate achieved during the exercise test, in beats per minute (60 to 202), and `Age`, in years (28 to 77).
 
-Because this is a clinical sample (55% have heart disease, 79% are male), the findings may not generalize to the broader adult population. Also of note is that the Kaggle compiler filled in values missing from the UCI files, including 55 `MaxHR` values, and that the `Cholesterol` variable is 0 for 172 patients, which represents missing data instead of no measured cholesterol.^3^
+```{r}
+# Read raw data
+raw <- read.csv("data/heart.csv")
+```
+
 
 # Data Wrangling
-
-```{r data-checks}
-# TODO: checks reported below (NA counts, zero counts, ranges of Age and MaxHR)
-```
 
 As part of our data wrangling process, we verified that zero values for cholesterol were placeholders for missing lab records, re-coded these entries as NA, and excluded the feature from our regression models to avoid losing nearly 19% of the data set  Our primary variables Age and MaxHR contain no missing values, zeros, or implausible outliers, so we retained all 918 observations in a single analysis dataframe. Additionally, we encoded non-numerical categorical variables into numerical representations to prepare the data set for regression modeling. Specifically, we converted biological sex (Sex) into binary indicator variables ("M" = 1, "F" = 0). Finally, we randomly partitioned the cleaned data set into a 30% exploration set (n = 275) for initial exploratory checks and a 70% confirmation set (n = 643) to estimate our final regression results. 
 
@@ -72,9 +80,6 @@ add_split <- function(df, prop_explore = 0.3, seed = 123) {
     confirm = df[-idx, ]
   )
 }
-
-# Read raw data
-raw <- read.csv("data/heart.csv")
 
 # Apply defined functions
 heart_df <- clean_heart(raw)
@@ -98,36 +103,32 @@ No observations were removed from the original 918 observations because `Age` an
 
 # Model Specification
 
-To describe the relationship between chronological age, Age (X), and maximum achieved heart rate during exercise testing, MaxHR (Y), we developed two ordinary least squares (OLS) regression models estimated with heteroskedasticity-consistent (HC1) standard errors. In accordance with best practices for cross-sectional descriptive modeling, we established a baseline bivariate specification to understand the average strength of the relationship, before extending to a multiple linear specification that accounts for key clinical and demographic covariates. 
+To describe the relationship between chronological age and maximum heart rate achieved during exercise testing, we developed two ordinary least squares (OLS) regression models. A baseline model includes age alone, while a secondary model adds sex and heart disease status as covariates. All standard errors are heteroskedasticity-consistent (HC3). Estimates for both models are reported in Table 1. 
 
-## Model 1: Baseline Simple Regression Model
-This baseline specification estimates the average linear change in maximum heart rate achieved (in bpm) associated with a one-year increase in chronological age across the confirmation sample, providing a direct benchmark test of the null hypothesis that no overall relationship exists (beta_1 = 0).
+### Model 1: Baseline Simple Regression Model
+The baseline specification estimates the average linear change in maximum heart rate achieved (in bpm) associated with a one-year increase in age across the confirmation sample. It serves as a benchmark test of the null hypothesis that no overall linear relationship exists, $H_0: \beta_1 = 0$.
 $$
 \text{MaxHR}_i = \beta_0 + \beta_1\,\text{Age}_i + \varepsilon_i
 $$
-```{r}
+```{r fig-age, fig.cap="Age vs. MaxHR", fig.height=3, fig.width=5, out.width="70%", fig.align='center'}
 ggplot(explore, aes(x = Age, y = MaxHR)) +
   geom_point(alpha = 0.6) +
   geom_smooth(method = "lm", se = FALSE) +
   labs(
-    title = "Maximum Heart Rate vs. Age",
-    x = "Age (years)",
-    y = "Maximum heart rate (bpm)"
+    title = "Age vs. MaxHR",
+    x = "Age of a patient (in years)",
+    y = "Maximum heart rate achieved (in bpm)"
   ) +
   theme_minimal()
 ```
-
-
-
-
-## Model 2: Multiple Linear Regression Model
-< --TODO >
+### Model 2: Multiple Linear Regression Model
+The secondary specification adds sex and heart disease status. Both are related to maximum heart rate and age, since the age distribution may vary with sex and heart disease status. Omitting these covariates could potentially bias the age coefficient in Model 1.
 
 $$
 \text{MaxHR}_i = \beta_0 + \beta_1\,\text{Age}_i + \beta_2\,\text{Sex}_i + \beta_3\,\text{HeartDisease}_i + \varepsilon_i
 $$
 
-## Regression Results
+### Regression Results
 
 ```{r model-table, results="asis"}
 base_model = lm(MaxHR ~ Age, data = confirm)
@@ -147,6 +148,8 @@ stargazer(base_model, full_model,
   omit.stat = c("f", "ser"),
   type = "latex",
   header = FALSE,
+  no.space = TRUE,
+  font.size = "small",
   table.placement = "H",
   add.lines = list(c("Wald test vs. Age only", "",
                      sprintf("$F = %.1f$, $p < 0.001$", wald$F[2]))),
@@ -158,35 +161,27 @@ stargazer(base_model, full_model,
 
 The model that was chosen for this regression analysis is the large-sample model.
 
-## IID
+### IID
 
-The patients come from five hospitals (with four source files, the Swiss file combines Zurich and Basel). Patients at the same hospital may share characteristics, so observations are clustered by hospital, which weakens the independence assumption. Including hospital as a categorical variable absorbs differences in average `MaxHR` between hospitals.
+The patients come from five hospitals. Patients at the same hospital may share characteristics, so observations are clustered by hospital, which weakens the independence assumption. 
 
 All patients were referred for coronary angiography. This selection does not violate IID, but our results apply only to referred patients.
 
-## Unique BLP
+### Unique BLP
 
 A BLP exists because all variances and covariances are finite: `Age` (28--77) and `MaxHR` (60--202) are bounded, and the remaining variables are binary or categorical.
 
-The BLP is unique because there is no perfect collinearity: R estimates every coefficient without dropping any variables. There is also no near perfect collinearity. A robust Wald test of all coefficients against an intercept-only model is significant (show F, DF, and P from R here), and every coefficient except `Sex` remains significant with robust standard errors ($p < 0.001$). The predictors are at most moderately correlated: (show R output of corr matrix).
-
-```{r corr-matrix}
-# TODO: correlation matrix of predictors
-```
+The BLP is unique because there is no perfect collinearity. In other words, all of the regressors (Age, Sex, HeartDisease) used in this model cannot be rewritten as linear combinations of each other. Additionally, R estimates every coefficient in the regression without dropping any variables.
 
 # Model Results and Interpretation
 
-## Overall Effect
+# Model Limitations
+Because this is a clinical sample (55% have heart disease, 79% are male), the findings may not generalize to the broader adult population. Also of note is that the Kaggle compiler filled in values missing from the UCI files, including 55 `MaxHR` values, and that the `Cholesterol` variable is 0 for 172 patients, which represents missing data instead of no measured cholesterol.^3^
 
-<!-- TODO -->
 
 \newpage
 
 # Appendix
-
-## Model 1: Baseline Simple Linear Regression
-
-This baseline specification estimates the average linear change in maximum heart rate achieved (in bpm) associated with a one-year increase in chronological age across the confirmation sample, providing a direct benchmark test of the null hypothesis that no overall relationship exists ($\beta_1 = 0$).
 
 # References
 
