@@ -49,7 +49,7 @@ Exercise stress testing is a common clinical tool for measuring a patient's phys
 
 The dataset used in this report is the "Heart Failure Prediction Dataset" on Kaggle.^1^ It combines five heart disease datasets from the University of California, Irvine (UCI) Machine Learning Repository on 11 shared features. After 272 duplicate records were removed, 918 observations remain.
 
-The data come from patients referred for coronary angiography at five hospitals between 1981 and 1987, whose clinical and exercise electrocardiogram (ECG) results were recorded before their angiography results were known.^2^ At four of the five hospitals, physicians saw the exercise test results before deciding on angiography, so referral bias is present.^2^ The exercise protocol recorded in the UCI data also differs by hospital.^3^ 
+The data come from patients referred for coronary angiography at five hospitals between 1981 and 1987, whose clinical and exercise electrocardiogram (ECG) results were recorded before their angiography results were known.^2^ At four of the five hospitals, physicians saw the exercise test results before deciding on angiography, so referral bias is present.^2^ The exact exercise protocol recorded in the UCI data also differs by hospital.^3^ The Kaggle data omits the hospital, which makes it difficult to trace clustering.
 
 Each observation is one unique patient. The principal variables for this report are `MaxHR`, the maximum heart rate achieved during the exercise test, in beats per minute (60 to 202), and `Age`, in years (28 to 77).
 
@@ -163,7 +163,7 @@ The model that was chosen for this regression analysis is the large-sample model
 
 ### IID
 
-The patients come from five hospitals. Patients at the same hospital may share characteristics, so observations are clustered by hospital, which weakens the independence assumption. 
+The patients come from five hospitals. Patients at the same hospital may share characteristics, been referred under similar circumstances, or undergone hospital-specific treatment procedures, so observations could be clustered by hospital, which would weaken the independence assumption.
 
 All patients were referred for coronary angiography. This selection does not violate IID, but our results apply only to referred patients.
 
@@ -178,6 +178,46 @@ The BLP is unique because there is no perfect collinearity. In other words, all 
 # Model Limitations
 Because this is a clinical sample (55% have heart disease, 79% are male), the findings may not generalize to the broader adult population. Also of note is that the Kaggle compiler filled in values missing from the UCI files, including 55 `MaxHR` values, and that the `Cholesterol` variable is 0 for 172 patients, which represents missing data instead of no measured cholesterol.^3^
 
+
+```{r result-values}
+# Text values for the interpretation below, formatted once here
+fmt_bpm <- function(x, digits = 0) formatC(x, format = "f", digits = digits)
+fmt_p <- function(p) if (p < 0.001) "< 0.001" else paste("=", signif(p, 2))
+
+coefs  <- coef(full_model)
+fitted <- predict(full_model, data.frame(Age = c(40, 60, 60), Sex = 1,
+                                         HeartDisease = c(0, 0, 1)))
+
+r2_base_text <- sprintf("%.2f", summary(base_model)$r.squared)
+r2_full_text <- sprintf("%.2f", summary(full_model)$r.squared)
+r2_full_pct  <- round(100 * summary(full_model)$r.squared)
+
+p_age     <- fmt_p(full_rob["Age", "Pr(>|t|)"])
+p_disease <- fmt_p(full_rob["HeartDisease", "Pr(>|t|)"])
+p_sex     <- fmt_p(full_rob["Sex", "Pr(>|t|)"])
+wald_f    <- sprintf("%.1f", wald$F[2])
+wald_p    <- fmt_p(wald$`Pr(>F)`[2])
+
+hr_drop_per_year   <- fmt_bpm(-coefs[["Age"]], digits = 1)
+hr_drop_per_decade <- fmt_bpm(-10 * coefs[["Age"]])
+hr_gap_disease     <- fmt_bpm(-coefs[["HeartDisease"]])
+hr_gap_male        <- fmt_bpm(-coefs[["Sex"]])
+years_equal_to_disease <- round(coefs[["HeartDisease"]] / coefs[["Age"]])
+
+fitted_40         <- fmt_bpm(fitted[1])
+fitted_60         <- fmt_bpm(fitted[2])
+fitted_60_disease <- fmt_bpm(fitted[3])
+```
+
+### Limitations
+
+The Kaggle data does not record each patient's hospital, so we cannot adjust for likely clustering from differing referral practices and exercise protocols.^2,3^ The full model also explains only `r r2_full_pct`% of the variation in maximum heart rate. Weight, fitness, medications, and medical history would likely explain more.
+
+### Analysis
+
+All three coefficients are statistically significant with robust standard errors (`Age` at $p$ `r p_age`, `HeartDisease` at $p$ `r p_disease`, `Sex` at $p$ `r p_sex`), and a robust Wald test shows the full model fits better than the age-only model ($F =$ `r wald_f`, $p$ `r wald_p`), raising $R^2$ from `r r2_base_text` to `r r2_full_text`.
+
+Holding sex and heart disease constant, each year of age is associated with a maximum heart rate `r hr_drop_per_year` bpm lower, or `r hr_drop_per_decade` bpm per decade. Heart disease is associated with a `r hr_gap_disease` bpm lower maximum, and being male with a `r hr_gap_male` bpm lower one. In this sample, the fitted average for a 40-year-old man without heart disease is `r fitted_40` bpm, compared with `r fitted_60` bpm at age 60 and `r fitted_60_disease` bpm at 60 with heart disease, so the heart disease gap is about as large as the gap between patients `r years_equal_to_disease` years apart in age. In this model, Age alone only gives clinicians a rough association with regard to a referred patient's maximum heart rate.
 
 \newpage
 
