@@ -63,7 +63,7 @@ raw <- read.csv("data/heart.csv")
 
 # Data Wrangling
 
-As part of our data wrangling process, we verified that zero values for cholesterol were placeholders for missing lab records, re-coded these entries as NA, and excluded the feature from our regression models to avoid losing nearly 19% of the data set  Our primary variables Age and MaxHR contain no missing values, zeros, or implausible outliers, so we retained all 918 observations in a single analysis dataframe. Additionally, we encoded non-numerical categorical variables into numerical representations to prepare the data set for regression modeling. Specifically, we converted biological sex (Sex) into binary indicator variables ("M" = 1, "F" = 0). Finally, we randomly partitioned the cleaned data set into a 30% exploration set (n = 275) for initial exploratory checks and a 70% confirmation set (n = 643) to estimate our final regression results. 
+As part of our data wrangling process, we verified that zero values for `Cholesterol` were placeholders for missing lab records, re-coded these entries as NA, and excluded the feature from our regression models to avoid losing nearly 19% of the data set  Our primary variables `Age` and `MaxHR` contain no missing values, zeros, or implausible outliers, so we retained all 918 observations in a single analysis dataframe. Additionally, we encoded non-numerical categorical variables into numerical representations to prepare the data set for regression modeling. Specifically, we converted biological sex (`Sex`) into binary indicator variables ("M" = 1, "F" = 0). Finally, we randomly partitioned the cleaned data set into a 30% exploration set (n = 275) for initial exploratory checks and a 70% confirmation set (n = 643) to estimate our final regression results. 
 
 ```{r clean-data}
 # Define functions to clean and split the raw data into exploration and confirmation data sets
@@ -97,15 +97,15 @@ confirm <- splits$confirm
 
 Age is operationalized using the `Age` variable, which records each patient's chronological age in years. Treating age as a continuous variable preserves individual differences, rather than grouping patients into age categories. However, chronological age may not fully reflect biological age or differences in cardiovascular health.
 
-Maximum heart rate is operationalized using `MaxHR`, which records the highest heart rate achieved during exercise testing, measured in beats per minute (bpm). We chose to use recorded values instead of an age-based prediction formula so the analysis examines patients' actual test results. However, these values may be influenced by factors such as exercise effort, physical fitness, medications, and underlying health conditions. Additionally, testing protocols may have differed across hospitals.
+Maximum heart rate is operationalized using `MaxHR`, which records the highest heart rate achieved during exercise testing, measured in beats per minute (bpm). We chose to use recorded values instead of an age-based prediction formula so the analysis examines patients' actual test results. However, these values may be influenced by factors such as exercise effort, physical fitness, medications, and underlying health conditions.
 
-Sex and heart disease status are included as categorical variables in the multiple regression model because they represent distinct patient groups. We selected these variables because they capture demographic and clinical characteristics that may help explain differences in maximum heart rate across patients. `Sex` distinguishes male (1) and female (0) patients, while `HeartDisease` indicates whether a patient was diagnosed with heart disease (1) or not (0). Although these variables allow the analysis to account for differences associated with these characteristics, they do not capture variation within each category.
+Sex and heart disease status are included as binary indicator variables in the multiple regression model because they represent distinct patient groups. We selected these variables because they capture demographic and clinical characteristics that may help explain differences in maximum heart rate across patients. `Sex` distinguishes male (1) and female (0) patients, while `HeartDisease` indicates whether a patient was diagnosed with heart disease (1) or not (0). Although these variables allow the analysis to account for differences associated with these characteristics, they do not capture variation within each category.
 
 No observations were removed from the original 918 observations because `Age` and `MaxHR` contain no missing values or invalid entries.
 
 # Model Specification
 
-To describe the relationship between chronological age and maximum heart rate achieved during exercise testing, we developed two ordinary least squares (OLS) regression models. A baseline model includes age alone, while a secondary model adds sex and heart disease status as covariates. All standard errors are heteroskedasticity-consistent (HC3). Estimates for both models are reported in Table 1. 
+To describe the relationship between chronological age and maximum heart rate achieved during exercise testing, we developed two ordinary least squares (OLS) regression models. A baseline model includes age alone, while a secondary model adds sex and heart disease status as covariates. All standard errors are heteroskedasticity-consistent. Estimates for both models are reported in Table 1. 
 
 ### Model 1: Baseline Simple Regression Model
 The baseline specification estimates the average linear change in maximum heart rate achieved (in bpm) associated with a one-year increase in age across the confirmation sample. It serves as a benchmark test of the null hypothesis that no overall linear relationship exists, $H_0: \beta_1 = 0$.
@@ -173,7 +173,7 @@ All patients were referred for coronary angiography. This selection does not vio
 
 ### Unique BLP
 
-A BLP exists because all variances and covariances are finite: `Age` (28--77) and `MaxHR` (60--202) are bounded, and the remaining variables are binary or categorical.
+A BLP exists because all variances and covariances are finite: `Age` (28--77) and `MaxHR` (60--202) are bounded, and the remaining variables are binary.
 
 The BLP is unique because there is no perfect collinearity. In other words, all of the regressors (Age, Sex, HeartDisease) used in this model cannot be rewritten as linear combinations of each other. Additionally, R estimates every coefficient in the regression without dropping any variables.
 
@@ -209,9 +209,9 @@ fitted_60         <- fmt_bpm(fitted[2])
 fitted_60_disease <- fmt_bpm(fitted[3])
 ```
 
-All three coefficients are statistically significant with robust standard errors (`Age` at $p$ `r p_age`, `HeartDisease` at $p$ `r p_disease`, `Sex` at $p$ `r p_sex`), and a robust Wald test shows the full model fits better than the age-only model ($F =$ `r wald_f`, $p$ `r wald_p`), raising $R^2$ from `r r2_base_text` to `r r2_full_text`.
+All three variables are statistically significant with robust standard errors (`Age` at $p$ `r p_age`, `HeartDisease` at $p$ `r p_disease`, `Sex` at $p$ `r p_sex`), and a robust Wald test shows the full model fits better than the age-only model ($F =$ `r wald_f`, $p$ `r wald_p`), raising $R^2$ from `r r2_base_text` to `r r2_full_text`.
 
-Holding sex and heart disease constant, each year of age is associated with a maximum heart rate `r hr_drop_per_year` bpm lower, or `r hr_drop_per_decade` bpm per decade. Heart disease is associated with a `r hr_gap_disease` bpm lower maximum, and being male with a `r hr_gap_male` bpm lower one. In this sample, the fitted average for a 40-year-old man without heart disease is `r fitted_40` bpm, compared with `r fitted_60` bpm at age 60 and `r fitted_60_disease` bpm at 60 with heart disease, so the heart disease gap is about as large as the gap between patients `r years_equal_to_disease` years apart in age. In this model, Age alone only gives clinicians a rough association with regard to a referred patient's maximum heart rate.
+Holding sex and heart disease constant, each year of age is associated with a maximum heart rate `r hr_drop_per_year` bpm lower, or `r hr_drop_per_decade` bpm per decade. Heart disease is associated with a `r hr_gap_disease` bpm lower maximum (with other variables held constant), and being male with a `r hr_gap_male` bpm lower maximum heart rate (with other variables held constant). In this sample, the fitted average for a 40-year-old man without heart disease is `r fitted_40` bpm, compared with `r fitted_60` bpm at age 60 and `r fitted_60_disease` bpm at 60 with heart disease, so the heart disease gap is about as large as the gap between patients approximately `r years_equal_to_disease` years apart in age. In this model, Age alone only gives clinicians a rough association with regard to a referred patient's maximum heart rate.
 
 # Model Limitations
 
