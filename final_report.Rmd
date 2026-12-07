@@ -43,17 +43,17 @@ library(stargazer)
 
 # Introduction
 
-Exercise stress testing is a common clinical tool for measuring a patient's physiological response to physical exertion, with the maximum heart rate achieved during a test providing key insights into overall cardiovascular health. In general, as individuals age, the maximum heart rate they can achieve during exercise testing tends to decrease. Because exercise stress tests are primarily performed on patients being evaluated for possible heart disease, clinicians routinely need to interpret these results from this population across a wide age range. Therefore, understanding the relationship between age and maximum heart rate is important, since doctors need a sense of what is typical for a patient's age when evaluating their results. Given the importance of understanding age-related changes, this paper will explore the following question: *What is the relationship between an individual's age and their maximum heart rate during exercise testing, among clinical patients?*
+Exercise stress testing is a common clinical tool for measuring a patient's physiological response to physical exertion, with the maximum heart rate achieved during a test providing key insights into overall cardiovascular health. In general, as individuals age, the maximum heart rate they can achieve during exercise testing tends to decrease.^1^ Because exercise stress tests are primarily performed on patients being evaluated for possible heart disease, clinicians routinely need to interpret these results from this population across a wide age range. Therefore, understanding the relationship between age and maximum heart rate is important, since doctors need a sense of what is typical for a patient's age when evaluating their results. Given the importance of understanding age-related changes, this paper will explore the following question: *What is the relationship between an individual's age and their maximum heart rate during exercise testing, among clinical patients?*
 
 # Description of the Data Source
 
-The dataset used in this report is the "Heart Failure Prediction Dataset" on Kaggle.^1^ It combines five heart disease datasets from the University of California, Irvine (UCI) Machine Learning Repository on 11 shared features. After 272 duplicate records were removed, 918 observations remain.
+The dataset used in this report is the "Heart Failure Prediction Dataset" on Kaggle.^2^ It combines five heart disease datasets from the University of California, Irvine (UCI) Machine Learning Repository on 11 shared features. After 272 duplicate records were removed, 918 observations remain.
 
-The data come from patients referred for coronary angiography at five hospitals between 1981 and 1987, whose clinical and exercise electrocardiogram (ECG) results were recorded before their angiography results were known.^2^ At four of the five hospitals, physicians saw the exercise test results before deciding on angiography, so referral bias is present.^2^ The exact exercise protocol recorded in the UCI data also differs by hospital.^3^ The Kaggle data omits the hospital, which makes it difficult to trace clustering.
+The data come from patients referred for coronary angiography at five hospitals between 1981 and 1987, whose clinical and exercise electrocardiogram (ECG) results were recorded before their angiography results were known.^3^ At four of the five hospitals, physicians saw the exercise test results before deciding on angiography, so referral bias is present.^3^ The exact exercise protocol recorded in the UCI data also differs by hospital.^4^ The Kaggle data omits the hospital, which makes it difficult to trace clustering.
 
 Each observation is one unique patient. The principal variables for this report are `MaxHR`, the maximum heart rate achieved during the exercise test, in beats per minute (60 to 202), and `Age`, in years (28 to 77).
 
-Because this is a clinical sample (55% have heart disease, 79% are male), the findings may not generalize to the broader adult population. Also of note is that the Kaggle compiler filled in values missing from the UCI files, including 55 `MaxHR` values, and that the `Cholesterol` variable is 0 for 172 patients, which represents missing data instead of no measured cholesterol.^3^
+Because this is a clinical sample (55% have heart disease, 79% are male), the findings may not generalize to the broader adult population. Also of note is that the Kaggle compiler filled in values missing from the UCI files, including 55 `MaxHR` values, and that the `Cholesterol` variable is 0 for 172 patients, which represents missing data instead of no measured cholesterol.^2,4^
 
 ```{r load-data}
 # Read raw data
@@ -215,7 +215,7 @@ Holding sex and heart disease constant, each year of age is associated with a ma
 
 # Model Limitations
 
-The Kaggle data does not record each patient's hospital, so we cannot adjust for likely clustering from differing referral practices and exercise protocols.^2,3^ The full model also explains only `r r2_full_pct`% of the variation in maximum heart rate. Weight, fitness, medications, and medical history would likely explain more.
+The Kaggle data does not record each patient's hospital, so we cannot adjust for likely clustering from differing referral practices and exercise protocols.^3,4^ The full model also explains only `r r2_full_pct`% of the variation in maximum heart rate. Weight, fitness, medications, and medical history would likely explain more.
 
 \newpage
 
@@ -233,6 +233,7 @@ plot(full_model, which=1)
 
 ## References
 
-1. <https://www.kaggle.com/datasets/fedesoriano/heart-failure-prediction>
-2. <https://doi.org/10.1016/0002-9149(89)90524-9>
-3. <https://doi.org/10.24432/C52P4X>
+1. <https://doi.org/10.1161/CIR.0b013e31829b5b44>
+2. <https://www.kaggle.com/datasets/fedesoriano/heart-failure-prediction>
+3. <https://doi.org/10.1016/0002-9149(89)90524-9>
+4. <https://doi.org/10.24432/C52P4X>
