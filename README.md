@@ -31,6 +31,7 @@ This repository contains the clinical dataset, RStudio project environment, and 
 ---
 ## Data & Literature Sources
 
-1. **Kaggle Dataset:** Fedesoriano. *Heart Failure Prediction Dataset*. [https://www.kaggle.com/datasets/fedesoriano/heart-failure-prediction](https://www.kaggle.com/datasets/fedesoriano/heart-failure-prediction)
-2. **Angiography Cohort Study:** Detrano et al. (1989). *International application of a new probability algorithm for the diagnosis of coronary artery disease.* [https://doi.org/10.1016/0002-9149(89)90524-9](https://doi.org/10.1016/0002-9149(89)90524-9)
-3. **UCI Repository:** Janosi et al. *Heart Disease Dataset.* [https://doi.org/10.24432/C52P4X](https://doi.org/10.24432/C52P4X)
+1. **AHA Exercise Standards:** Fletcher et al. (2013). *Exercise Standards for Testing and Training: A Scientific Statement From the American Heart Association.* [https://doi.org/10.1161/CIR.0b013e31829b5b44](https://doi.org/10.1161/CIR.0b013e31829b5b44)
+2. **Kaggle Dataset:** Fedesoriano. *Heart Failure Prediction Dataset*. [https://www.kaggle.com/datasets/fedesoriano/heart-failure-prediction](https://www.kaggle.com/datasets/fedesoriano/heart-failure-prediction)
+3. **Angiography Cohort Study:** Detrano et al. (1989). *International application of a new probability algorithm for the diagnosis of coronary artery disease.* [https://doi.org/10.1016/0002-9149(89)90524-9](https://doi.org/10.1016/0002-9149(89)90524-9)
+4. **UCI Repository:** Janosi et al. *Heart Disease Dataset.* [https://doi.org/10.24432/C52P4X](https://doi.org/10.24432/C52P4X)
