@@ -238,6 +238,10 @@ The Kaggle data does not record each patient's hospital, so we cannot adjust for
 \newpage
 
 # Appendix
+
+## Source Code
+- https://github.com/ev4n-r/mids-203-final-project
+
 ## Residuals vs. Fitted Plots for Final Model Specification
 ```{r resid-fitted2,fig.cap="Residuals vs. fitted values for Model 2",fig.height=3.5, fig.width=5, out.width="70%", fig.align="center"}
 plot(full_model, which=1)
