@@ -11,11 +11,15 @@ output:
   pdf_document:
     number_sections: false
     fig_caption: true
+    
+# Generative AI was used in this report to clean up formatting and limit the page count to 4 pages.
 fontsize: 11pt
 geometry: margin=1in
 header-includes:
   - \usepackage{float}
   - \usepackage{titlesec}
+  - \usepackage{titling}
+  - \setlength{\droptitle}{-3.5em}
   - \titlespacing*{\section}{0pt}{12pt}{4pt}
   - \titlespacing*{\subsection}{0pt}{10pt}{3pt}
   - \titlespacing*{\subsubsection}{0pt}{8pt}{2pt}
@@ -44,7 +48,7 @@ Exercise stress testing is a common clinical tool for measuring a patient's phys
 
 # Description of the Data Source
 
-The dataset used in this report is the "Heart Failure Prediction Dataset" on Kaggle.^2^ It combines five heart disease datasets from the University of California, Irvine (UCI) Machine Learning Repository on 11 shared features. After 272 duplicate records were removed, 918 observations remain.
+The dataset used in this report is the "Heart Failure Prediction Dataset" on Kaggle.^2^ It combines five heart disease datasets from the University of California, Irvine (UCI) Machine Learning Repository on 11 shared features. After 272 duplicate records were removed by the Kaggle compiler, 918 observations remain.
 
 The data come from patients referred for coronary angiography at five hospitals between 1981 and 1987, whose clinical and exercise electrocardiogram (ECG) results were recorded before their angiography results were known.^3^ At four of the five hospitals, physicians saw the exercise test results before deciding on angiography, so referral bias is present.^3^ The exact exercise protocol recorded in the UCI data also differs by hospital.^4^ The Kaggle data omits the hospital, which makes it difficult to trace clustering.
 
@@ -57,10 +61,9 @@ Because this is a clinical sample (55% have heart disease, 79% are male), the fi
 raw <- read.csv("data/heart.csv")
 ```
 
-
 # Data Wrangling
 
-As part of our data wrangling process, we verified that zero values for `Cholesterol` were placeholders for missing lab records, re-coded these entries as NA, and excluded the feature from our regression models to avoid losing nearly 19% of the data set. Our primary variables `Age` and `MaxHR` contain no missing values, zeros, or implausible outliers, so we retained all 918 observations in a single analysis dataframe. Additionally, we encoded non-numerical categorical variables into numerical representations to prepare the data set for regression modeling. Specifically, we converted biological sex (`Sex`) into binary indicator variables ("M" = 1, "F" = 0). Finally, we randomly partitioned the cleaned data set into a 30% exploration set (n = 275) for initial exploratory checks and a 70% confirmation set (n = 643) to estimate our final regression results.
+As part of our data wrangling process, we verified that zero values for `Cholesterol` were placeholders for missing lab records, re-coded these entries as NA, and excluded the feature from our regression models to avoid losing nearly 19% of the data set. Our primary variables `Age` and `MaxHR` contain no missing values, zeros, or implausible outliers, so we retained all 918 observations in a single analysis dataframe. Additionally, we encoded non-numerical categorical variables into numerical representations to prepare the data set for regression modeling. Specifically, we converted `Sex` into binary indicator variables ("M" = 1, "F" = 0). Finally, we randomly partitioned the cleaned data set into a 30% exploration set (n = 275) for initial exploratory checks and a 70% confirmation set (n = 643) to estimate our final regression results.
 
 ```{r clean-data}
 # Define functions to clean and split the raw data into exploration and confirmation data sets
@@ -89,7 +92,6 @@ explore <- splits$explore
 confirm <- splits$confirm
 ```
 
-
 # Operationalization
 
 Age is operationalized using the `Age` variable, which records each patient's chronological age in years. Treating age as a continuous variable preserves individual differences, rather than grouping patients into age categories. However, chronological age may not fully reflect biological age or differences in cardiovascular health.
@@ -109,20 +111,22 @@ base_model = lm(MaxHR ~ Age, data = confirm)
 full_model = lm(MaxHR ~ Age + Sex + HeartDisease, data = confirm)
 ```
 
-
-### Model 1: Baseline Simple Regression Model
+## Model 1: Baseline Simple Regression Model
 The baseline specification estimates the average linear change in maximum heart rate achieved (in bpm) associated with a one-year increase in age across the confirmation sample. It serves as a benchmark test of the null hypothesis that no overall linear relationship exists, $H_0: \beta_1 = 0$.
 $$
 \text{MaxHR}_i = \beta_0 + \beta_1\,\text{Age}_i + \varepsilon_i
 $$
 
-### Model 2: Multiple Linear Regression Model
+## Model 2: Multiple Linear Regression Model
 The secondary specification adds sex and heart disease status. Both are related to maximum heart rate and age, since the age distribution may vary with sex and heart disease status. Omitting these covariates could potentially bias the age coefficient in Model 1.
 
 $$
 \text{MaxHR}_i = \beta_0 + \beta_1\,\text{Age}_i + \beta_2\,\text{Sex}_i + \beta_3\,\text{HeartDisease}_i + \varepsilon_i
 $$
-```{r fig-1, fig.cap="Maximum heart rate achieved during exercise testing versus patient age (n = 643). Lines show Model 2 fitted values by sex and heart disease status.", fig.height=3.5, fig.width=5.5, out.width="90%", fig.align='center'}
+
+Figure 1 shows that maximum heart rate declines linearly with age in all four patient groups, with patients with heart disease sitting consistently below those without it and females slightly above males at any given age. 
+
+```{r fig-1, fig.cap="Maximum heart rate achieved during exercise testing versus patient age (n = 643). Lines show Model 2 fitted values by sex and heart disease status.", fig.height=4.5, fig.width=5.5, out.width="70%", fig.align='center'}
 
 confirm$group <- factor(paste(confirm$Sex, confirm$HeartDisease),
                         levels = c("1 0", "1 1", "0 0", "0 1"),
@@ -131,9 +135,9 @@ confirm$group <- factor(paste(confirm$Sex, confirm$HeartDisease),
 confirm$fitted <- fitted(full_model)
 
 ggplot(confirm, aes(x = Age, y = MaxHR, color = group)) +
-  geom_point(alpha = 0.4, size = 1) +
+  geom_point(alpha = 0.5, size = 1) +
   geom_line(aes(y = fitted), linewidth = 0.8) +
-  scale_color_manual(values = c("#56B4E9", "#0072B2", "#E69F00", "#D55E00")) +
+  scale_color_manual(values = c("#648FFF", "#785EF0", "#DC267F", "#FE6100")) +
   labs(
     title = "Maximum Heart Rate Declines with Age,\nAdjusting for Sex and Heart Disease",
     x = "Age (years)",
@@ -141,15 +145,14 @@ ggplot(confirm, aes(x = Age, y = MaxHR, color = group)) +
     color = "Patient group"
   ) +
   guides(color = guide_legend(nrow = 2, override.aes = list(alpha = 1, size = 1.5))) +
-  theme_minimal(base_size = 8) +
+  theme_minimal(base_size = 10) +
   theme(
     plot.title = element_text(size = 9, hjust = 0.5),
-    legend.position = "bottom",
-    panel.grid.minor = element_blank()
+    legend.position = "bottom"
   )
 ```
 
-### Regression Results
+## Regression Results
 Although the exploration data set was used to analyze preliminary model specifications, the results displayed in Table 1 were generated by fitting the selected models on the confirmation data set.
 
 ```{r model-table, results="asis"}
@@ -175,18 +178,18 @@ stargazer(base_model, full_model,
   notes = "Robust standard errors in parentheses.")
 ```
 
-
+\newpage
 # Model Assumptions
 
 The model that was chosen for this regression analysis is the large-sample model.
 
-### IID
+## IID
 
 The patients come from five hospitals. Patients at the same hospital may share characteristics, been referred under similar circumstances, or undergone hospital-specific treatment procedures, so observations could be clustered by hospital, which would weaken the independence assumption.
 
 All patients were referred for coronary angiography. This selection does not violate IID, but our results apply only to referred patients.
 
-### Unique BLP
+## Unique BLP
 
 A BLP exists because all variances and covariances are finite: `Age` (28--77) and `MaxHR` (60--202) are bounded, and the remaining variables are binary.
 
@@ -262,8 +265,7 @@ wald_confirm_f <- sprintf("%.1f", wald_confirm$F[2])
 wald_confirm_p    <- fmt_p(wald_confirm$`Pr(>F)`[2])
 
 ```
-- **lm(MaxHR ~ Age + Age^2^ + Sex + HeartDisease):** On the exploration set, the model with a squared term fit better than the model we chose for our final report. The residual plot for the chosen model showed a curved red line, suggesting that a quadratic term might be needed, and a Wald test ($F =$ `r wald_explore_f`, $p$ `r wald_explore_p`) comparing the two models was statistically significant. However, the same Wald test ($F =$ `r wald_confirm_f`, $p$ `r wald_confirm_p`) on the confirmation data set was not statistically significant, so we chose not to include this model in the final report. 
-- We excluded the remaining variables in the original data set because they had substantial missing data, were a bad fit for linear regression, or did not significantly improve the model when added.
+- **lm(MaxHR ~ Age + Age^2^ + Sex + HeartDisease):** On the exploration set, a model with a squared term fit better than our chosen model, as the curved residual plot suggested and a Wald test ($F =$ `r wald_explore_f`, $p$ `r wald_explore_p`) comparing the two models was statistically significant. However, the same Wald test ($F =$ `r wald_confirm_f`, $p$ `r wald_confirm_p`) on the confirmation data set was not statistically significant, so we chose not to include this model in the final report. 
 
 
 ## References
